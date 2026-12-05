@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class DetectionRule extends Model
 {
@@ -14,5 +15,10 @@ class DetectionRule extends Model
     public function scopeEnabled($query)
     {
         return $query->where('rule_status', 'enabled');
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 }
