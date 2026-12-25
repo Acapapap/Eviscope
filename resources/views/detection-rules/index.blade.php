@@ -14,11 +14,28 @@
                     </p>
                 </div>
 
-                <button type="button"
-                    class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-lg shadow-sm transition">
+                <a href="{{ route('detection-rules.create') }}"
+                    class="inline-flex items-center px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 font-semibold transition">
                     + Create Rule
-                </button>
+                </a>
+
             </div>
+
+            {{-- Success Notification --}}
+            @if (session('success'))
+            <div class="mb-5 flex items-center gap-3 rounded-xl border border-green-200 bg-green-50 px-5 py-3 text-green-700">
+                <span class="font-semibold">Success:</span>
+                <span>{{ session('success') }}</span>
+            </div>
+            @endif
+
+            {{-- Error Notification --}}
+            @if (session('error'))
+            <div class="mb-5 flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 px-5 py-3 text-red-700">
+                <span class="font-semibold">Error:</span>
+                <span>{{ session('error') }}</span>
+            </div>
+            @endif
 
             {{-- Summary Cards --}}
             <div class="grid grid-cols-3 gap-5 mb-6">
@@ -237,25 +254,34 @@
 
                                 {{-- Actions --}}
                                 <td class="px-5 py-4 whitespace-nowrap">
-                                    <form method="POST"
-                                        action="{{ route('detection-rules.toggleStatus', $rule) }}"
-                                        onsubmit="return confirm('Are you sure you want to {{ $rule->rule_status === 'enabled' ? 'disable' : 'enable' }} this rule?')">
+                                    <div class="flex items-center gap-3">
 
-                                        @csrf
-                                        @method('PATCH')
+                                        <a href="{{ route('detection-rules.edit', $rule->id) }}"
+                                            class="px-3 py-1 text-xs font-medium rounded-full bg-indigo-100 text-indigo-700 ">
+                                            Edit
+                                        </a>
 
-                                        @if ($rule->rule_status === 'enabled')
-                                        <button type="submit"
-                                            class="px-3 py-1.5 text-xs font-medium rounded-lg bg-red-50 text-red-600 hover:bg-red-100 transition">
-                                            Disable
-                                        </button>
-                                        @else
-                                        <button type="submit"
-                                            class="px-3 py-1.5 text-xs font-medium rounded-lg bg-green-50 text-green-600 hover:bg-green-100 transition">
-                                            Enable
-                                        </button>
-                                        @endif
-                                    </form>
+                                        <form method="POST"
+                                            action="{{ route('detection-rules.toggleStatus', $rule) }}"
+                                            onsubmit="return confirm('Are you sure you want to {{ $rule->rule_status === 'enabled' ? 'disable' : 'enable' }} this rule?')">
+
+                                            @csrf
+                                            @method('PATCH')
+
+                                            @if ($rule->rule_status === 'enabled')
+                                            <button type="submit"
+                                                class="px-3 py-1.5 text-xs font-medium rounded-lg bg-red-50 text-red-600 hover:bg-red-100 transition">
+                                                Disable
+                                            </button>
+                                            @else
+                                            <button type="submit"
+                                                class="px-3 py-1.5 text-xs font-medium rounded-lg bg-green-50 text-green-600 hover:bg-green-100 transition">
+                                                Enable
+                                            </button>
+                                            @endif
+                                        </form>
+
+                                    </div>
                                 </td>
 
                             </tr>

@@ -10,6 +10,9 @@ class DetectionRuleController extends Controller
 {
     public function index(Request $request): View
     {
+
+        abort_unless(auth()->user()->isAdmin(), 403);
+
         $totalRules = DetectionRule::count();
 
         $enabledRules = DetectionRule::where('rule_status', 'enabled')->count();
@@ -54,6 +57,8 @@ class DetectionRuleController extends Controller
 
     public function toggleStatus(DetectionRule $rule)
     {
+        abort_unless(auth()->user()->isAdmin(), 403);
+
         $rule->rule_status = $rule->rule_status === 'enabled'
             ? 'disabled'
             : 'enabled';
@@ -63,5 +68,61 @@ class DetectionRuleController extends Controller
         return redirect()
             ->route('detection-rules.index')
             ->with('success', 'Detection rule status updated successfully.');
+    }
+
+    public function create(): View
+    {
+        abort_unless(auth()->user()->isAdmin(), 403);
+
+        return view('detection-rules.create');
+    }
+
+    public function store(Request $request)
+    {
+        abort_unless(auth()->user()->isAdmin(), 403);
+
+        $validated = $request->validate([
+            'rule_name' => 'required|string|max:255',
+            'description' => 'nullable|string',
+            'indicator_type' => 'required|in:URL,Domain,Email content,Impersonation',
+            'severity' => 'required|in:High,Medium,Low',
+            'indicator' => 'required|string',
+        ]);
+
+        DetectionRule::create([
+            ...$validated,
+            'rule_status' => 'enabled',
+            'user_id' => auth()->id(),
+        ]);
+
+        return redirect()
+            ->route('detection-rules.index')
+            ->with('success', 'Detection rule created successfully.');
+    }
+
+    public function edit(DetectionRule $rule): View
+    {
+        abort_unless(auth()->user()->isAdmin(), 403);
+
+        return view('detection-rules.edit', compact('rule'));
+    }
+
+    public function update(Request $request, DetectionRule $rule)
+    {
+        abort_unless(auth()->user()->isAdmin(), 403);
+
+        $validated = $request->validate([
+            'rule_name' => 'required|string|max:255',
+            'description' => 'nullable|string',
+            'indicator_type' => 'required|in:URL,Domain,Email content,Impersonation',
+            'severity' => 'required|in:High,Medium,Low',
+            'indicator' => 'required|string',
+        ]);
+
+        $rule->update($validated);
+
+        return redirect()
+            ->route('detection-rules.index')
+            ->with('success', 'Detection rule updated successfully.');
     }
 }
