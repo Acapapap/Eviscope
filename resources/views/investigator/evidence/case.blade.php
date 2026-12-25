@@ -159,12 +159,6 @@
                             <td class="px-6 py-4 text-sm">
                                 <div class="flex flex-col gap-2">
 
-                                    {{-- Verify Integrity --}}
-                                    <a href="{{ route('investigator.evidence.verify-integrity.show', ['evidence' => $item->id]) }}"
-                                        class="inline-flex items-center px-3 py-2 bg-blue-50 text-blue-700 font-medium rounded-lg hover:bg-blue-100 transition">
-                                        Verify Integrity
-                                    </a>
-
                                     {{-- View Metadata --}}
                                     <a href="{{ route('investigator.evidence.metadata', ['evidence' => $item->id]) }}"
                                         class="inline-flex items-center px-3 py-2 bg-blue-50 text-blue-700 font-medium rounded-lg hover:bg-blue-100 transition">

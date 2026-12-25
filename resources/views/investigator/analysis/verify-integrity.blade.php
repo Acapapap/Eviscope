@@ -27,12 +27,22 @@
                 </div>
 
                 <div class="flex items-center gap-4">
-                    <a href="{{ route('investigator.evidence.case', $evidence->investigation_case_id) }}"
+
+                    <a href="{{ route('investigator.analysis.case', $evidence->investigation_case_id) }}"
                         class="text-sm text-slate-600 hover:text-slate-900">
-                        ← Back to Case Evidence
+                        ← Back to Analysis
                     </a>
 
-                    <form action="{{ route('investigator.evidence.verify-integrity', $evidence->id) }}"
+                    @if ($latestVerification?->verification_result === 'Verified')
+
+                    <a href="{{ route('investigator.analysis.methods', ['evidence' => $evidence->id]) }}"
+                        class="inline-flex items-center px-5 py-2.5 bg-green-600 text-white text-sm font-medium rounded-lg hover:bg-green-700 transition">
+                        Continue to Analysis
+                    </a>
+
+                    @else
+
+                    <form action="{{ route('investigator.analysis.verify-integrity', $evidence->id) }}"
                         method="POST">
                         @csrf
 
@@ -41,6 +51,9 @@
                             Run Verification
                         </button>
                     </form>
+
+                    @endif
+
                 </div>
             </div>
 

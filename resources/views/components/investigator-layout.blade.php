@@ -47,28 +47,32 @@
                 <a href="{{ route('investigator.cases.index') }}"
                     class="flex items-center px-3 py-2.5 rounded-lg text-sm font-medium
         {{ request()->routeIs('investigator.cases.*') ? 'bg-slate-800 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-white' }}">
-                    Cases
+                    Cases Management
                 </a>
 
-                <!-- Evidence -->
+                {{-- Evidence --}}
                 <a href="{{ route('investigator.evidence.index') }}"
                     class="flex items-center px-3 py-2.5 rounded-lg text-sm font-medium
-    {{ request()->routeIs('investigator.evidence.*') ? 'bg-slate-800 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-white' }}">
-                    Evidence
+    {{ request()->routeIs('investigator.evidence.*')
+    ? 'bg-slate-800 text-white'
+    : 'text-slate-400 hover:bg-slate-800 hover:text-white' }}">
+                    Evidence Management
                 </a>
 
-                <!-- Analysis -->
-                <a href="{{ route('investigator.dashboard') }}"
+                {{-- Analysis --}}
+                <a href="{{ route('investigator.analysis.index') }}"
                     class="flex items-center px-3 py-2.5 rounded-lg text-sm font-medium
-        {{ request()->routeIs('investigator.analysis.*') ? 'bg-slate-800 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-white' }}">
-                    Analysis
+    {{ request()->routeIs('investigator.analysis.*')
+    ? 'bg-slate-800 text-white'
+    : 'text-slate-400 hover:bg-slate-800 hover:text-white' }}">
+                    Evidence Analysis
                 </a>
 
                 <!-- Reports -->
                 <a href="{{ route('investigator.dashboard') }}"
                     class="flex items-center px-3 py-2.5 rounded-lg text-sm font-medium
         {{ request()->routeIs('investigator.reports.*') ? 'bg-slate-800 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-white' }}">
-                    Reports
+                    Reports Write-Up
                 </a>
 
             </nav>

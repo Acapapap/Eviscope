@@ -27,7 +27,7 @@ class IntegrityVerificationController extends Controller
 
         $latestVerification = $verifications->first();
 
-        return view('investigator.evidence.verify-integrity', compact(
+        return view('investigator.analysis.verify-integrity', compact(
             'evidence',
             'verifications',
             'latestVerification'

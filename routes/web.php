@@ -11,6 +11,7 @@ use App\Http\Controllers\InvestigatorDashboardController;
 use App\Http\Controllers\InvestigationCaseController;
 use App\Http\Controllers\EvidenceController;
 use App\Http\Controllers\IntegrityVerificationController;
+use App\Http\Controllers\AnalysisController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -166,15 +167,42 @@ Route::get('/investigator/evidence/{evidence}/metadata', [EvidenceController::cl
 
 // Verify Integrity
 Route::get(
-    '/investigator/evidence/{evidence}/verify-integrity',
+    '/investigator/analysis/evidence/{evidence}/verify-integrity',
     [IntegrityVerificationController::class, 'show']
 )->middleware(['auth', 'verified'])
-    ->name('investigator.evidence.verify-integrity.show');
+    ->name('investigator.analysis.verify-integrity.show');
 
 Route::post(
-    '/investigator/evidence/{evidence}/verify-integrity',
+    '/investigator/analysis/evidence/{evidence}/verify-integrity',
     [IntegrityVerificationController::class, 'verify']
 )->middleware(['auth', 'verified'])
-    ->name('investigator.evidence.verify-integrity');
+    ->name('investigator.analysis.verify-integrity');
+
+// Investigator Analysis
+Route::get('/investigator/analysis', [AnalysisController::class, 'index'])
+    ->middleware(['auth', 'verified'])
+    ->name('investigator.analysis.index');
+
+Route::get('/investigator/analysis/cases/{case}', [AnalysisController::class, 'showCase'])
+    ->middleware(['auth', 'verified'])
+    ->name('investigator.analysis.case');
+
+Route::get(
+    '/investigator/analysis/evidence/{evidence}/methods',
+    [AnalysisController::class, 'methods']
+)->middleware(['auth', 'verified'])
+    ->name('investigator.analysis.methods');
+
+Route::post(
+    '/investigator/analysis/evidence/{evidence}/rule-based',
+    [AnalysisController::class, 'runRuleBased']
+)->middleware(['auth', 'verified'])
+    ->name('investigator.analysis.rule-based');
+
+Route::get(
+    '/investigator/analysis/evidence/{evidence}/rule-based/results',
+    [AnalysisController::class, 'showRuleBasedResults']
+)->middleware(['auth', 'verified'])
+    ->name('investigator.analysis.rule-based.results');
 
 require __DIR__.'/auth.php';
