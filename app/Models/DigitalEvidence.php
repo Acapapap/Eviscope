@@ -11,9 +11,18 @@ class DigitalEvidence extends Model
     protected $table = 'digital_evidence';
 
     protected $fillable = [
-        'evidence_name', 'evidence_category', 'description', 'file_path',
-        'file_type', 'file_size', 'original_hash', 'uploaded_at',
-        'investigation_case_id', 'user_id',
+        'evidence_name',
+        'evidence_category',
+        'description',
+        'file_path',
+        'file_type',
+        'file_size',
+        'original_hash',
+        'uploaded_at',
+        'investigation_case_id',
+        'user_id',
+        'working_copy_path',
+        'working_copy_hash',
     ];
 
     protected $casts = ['uploaded_at' => 'datetime'];

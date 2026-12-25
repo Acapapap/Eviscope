@@ -8,6 +8,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
+use App\Models\AuditLog;
 
 class AuthenticatedSessionController extends Controller
 {
@@ -28,7 +29,16 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->intended(route('dashboard', absolute: false));
+        // Redirect users according to their roles
+        if (auth()->user()->isAdmin()) {
+            return redirect()->route('dashboard');
+        }
+
+        if (auth()->user()->isInvestigator()) {
+            return redirect()->route('investigator.dashboard');
+        }
+
+        abort(403);
     }
 
     /**
@@ -36,6 +46,22 @@ class AuthenticatedSessionController extends Controller
      */
     public function destroy(Request $request): RedirectResponse
     {
+        // Get the authenticated user before logging out
+        $user = Auth::guard('web')->user();
+
+        // Record logout activity
+        if ($user) {
+            AuditLog::create([
+                'action_type' => 'Logout',
+                'action_desc' => $user->name . ' logged out of EviScope.',
+                'module' => 'Authentication',
+                'ip_address' => $request->ip(),
+                'action_status' => 'Success',
+                'created_at' => now(),
+                'user_id' => $user->id,
+            ]);
+        }
+
         Auth::guard('web')->logout();
 
         $request->session()->invalidate();

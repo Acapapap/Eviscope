@@ -7,6 +7,10 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\CaseMonitoringController;
 use App\Http\Controllers\DetectionRuleController;
 use App\Http\Controllers\AuditTrailController;
+use App\Http\Controllers\InvestigatorDashboardController;
+use App\Http\Controllers\InvestigationCaseController;
+use App\Http\Controllers\EvidenceController;
+use App\Http\Controllers\IntegrityVerificationController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -15,6 +19,10 @@ Route::get('/', function () {
 Route::get('/dashboard', [DashboardController::class, 'index'])
     ->middleware(['auth', 'verified'])
     ->name('dashboard');
+
+Route::get('/investigator/dashboard', [InvestigatorDashboardController::class, 'index'])
+    ->middleware(['auth', 'verified'])
+    ->name('investigator.dashboard');
 
     // User Management
 Route::get('/user-management', [UserController::class, 'index'])
@@ -89,5 +97,84 @@ Route::get('/audit-trail', [AuditTrailController::class, 'index'])
     ->middleware(['auth', 'verified'])
     ->name('audit-trail.index');
 
+// Investigator Case Creation
+Route::get('/investigator/cases/create', [InvestigationCaseController::class, 'create'])
+    ->middleware(['auth', 'verified'])
+    ->name('investigator.cases.create');
+
+Route::post('/investigator/cases', [InvestigationCaseController::class, 'store'])
+    ->middleware(['auth', 'verified'])
+    ->name('investigator.cases.store');
+
+Route::get('/investigator/cases', [InvestigationCaseController::class, 'index'])
+    ->middleware(['auth', 'verified'])
+    ->name('investigator.cases.index');
+
+Route::get('/investigator/cases', [InvestigationCaseController::class, 'index'])
+    ->middleware(['auth', 'verified'])
+    ->name('investigator.cases.index');
+
+Route::get('/investigator/cases/create', [InvestigationCaseController::class, 'create'])
+    ->middleware(['auth', 'verified'])
+    ->name('investigator.cases.create');
+
+Route::post('/investigator/cases', [InvestigationCaseController::class, 'store'])
+    ->middleware(['auth', 'verified'])
+    ->name('investigator.cases.store');
+
+Route::get('/investigator/cases/{case}', [InvestigationCaseController::class, 'show'])
+    ->middleware(['auth', 'verified'])
+    ->name('investigator.cases.show');
+
+// Edit Investigator Case
+Route::get('/investigator/cases/{case}/edit', [InvestigationCaseController::class, 'edit'])
+    ->middleware(['auth', 'verified'])
+    ->name('investigator.cases.edit');
+
+// Update Investigator Case
+Route::put('/investigator/cases/{case}', [InvestigationCaseController::class, 'update'])
+    ->middleware(['auth', 'verified'])
+    ->name('investigator.cases.update');
+
+// Update Investigator Case Status
+Route::patch('/investigator/cases/{case}/status', [InvestigationCaseController::class, 'updateStatus'])
+    ->middleware(['auth', 'verified'])
+    ->name('investigator.cases.updateStatus');
+
+// Investigator Evidence Management
+Route::get('/investigator/evidence', [EvidenceController::class, 'index'])
+    ->middleware(['auth', 'verified'])
+    ->name('investigator.evidence.index');
+
+// Upload Digital Evidence
+Route::get('/investigator/evidence/cases/{case}/create', [EvidenceController::class, 'create'])
+    ->middleware(['auth', 'verified'])
+    ->name('investigator.evidence.create');
+
+// Store Uploaded Digital Evidence
+Route::post('/investigator/evidence/cases/{case}', [EvidenceController::class, 'store'])
+    ->middleware(['auth', 'verified'])
+    ->name('investigator.evidence.store');
+
+Route::get('/investigator/evidence/cases/{case}', [EvidenceController::class, 'showCase'])
+    ->middleware(['auth', 'verified'])
+    ->name('investigator.evidence.case');
+
+Route::get('/investigator/evidence/{evidence}/metadata', [EvidenceController::class, 'showMetadata'])
+    ->middleware(['auth', 'verified'])
+    ->name('investigator.evidence.metadata');
+
+// Verify Integrity
+Route::get(
+    '/investigator/evidence/{evidence}/verify-integrity',
+    [IntegrityVerificationController::class, 'show']
+)->middleware(['auth', 'verified'])
+    ->name('investigator.evidence.verify-integrity.show');
+
+Route::post(
+    '/investigator/evidence/{evidence}/verify-integrity',
+    [IntegrityVerificationController::class, 'verify']
+)->middleware(['auth', 'verified'])
+    ->name('investigator.evidence.verify-integrity');
 
 require __DIR__.'/auth.php';
