@@ -122,10 +122,27 @@
                     </p>
 
                     <div class="mt-6">
+                        @if (
+                        in_array(strtolower($evidence->file_type), ['jpg', 'jpeg', 'png', 'mp4', 'mov']) &&
+                        in_array($evidence->evidence_category, ['Image', 'Video'])
+                        )
+                        <form
+                            action="{{ route('investigator.analysis.ai-media', $evidence->id) }}"
+                            method="POST">
+                            @csrf
+
+                            <button
+                                type="submit"
+                                class="w-full px-4 py-2.5 bg-purple-600 text-white text-sm font-semibold rounded-lg hover:bg-purple-700 transition">
+                                Run AI-Based Media Analysis
+                            </button>
+                        </form>
+                        @else
                         <button type="button" disabled
                             class="w-full px-4 py-2.5 bg-slate-100 text-slate-400 text-sm font-medium rounded-lg cursor-not-allowed">
-                            Coming in Next Development Step
+                            Unsupported Evidence Format
                         </button>
+                        @endif
                     </div>
                 </div>
 

@@ -8,7 +8,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
-use App\Models\AuditLog;
 
 class AuthenticatedSessionController extends Controller
 {
@@ -51,14 +50,12 @@ class AuthenticatedSessionController extends Controller
 
         // Record logout activity
         if ($user) {
-            AuditLog::create([
+            \App\Services\AuditLogger::record([
+                'user_id' => $user->id,
                 'action_type' => 'Logout',
                 'action_desc' => $user->name . ' logged out of EviScope.',
                 'module' => 'Authentication',
-                'ip_address' => $request->ip(),
                 'action_status' => 'Success',
-                'created_at' => now(),
-                'user_id' => $user->id,
             ]);
         }
 

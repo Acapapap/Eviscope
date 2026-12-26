@@ -12,6 +12,9 @@ use App\Models\AnalysisResult;
 use App\Services\EmailParserService;
 use App\Services\RuleBasedDetectionService;
 use Illuminate\Support\Facades\DB;
+use App\Services\AiDetectionService;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 class AnalysisController extends Controller
 {
@@ -265,6 +268,265 @@ class AnalysisController extends Controller
         return view(
             'investigator.analysis.rule-based-results',
             compact('evidence', 'analysisResult', 'email')
+        );
+    }
+
+    // Run AI-Based Media Analysis
+    public function runAiMedia(
+        DigitalEvidence $evidence,
+        AiDetectionService $aiDetection
+    ): RedirectResponse {
+
+        abort_unless(auth()->user()->isInvestigator(), 403);
+
+        // Ensure the evidence belongs to the logged-in investigator
+        abort_unless(
+            $evidence->case &&
+                $evidence->case->user_id === auth()->id(),
+            403
+        );
+
+        // Determine supported media type
+        $extension = strtolower($evidence->file_type);
+
+        $imageExtensions = ['jpg', 'jpeg', 'png'];
+        $videoExtensions = ['mp4', 'mov'];
+
+        if (
+            $evidence->evidence_category !== 'Image' &&
+            $evidence->evidence_category !== 'Video'
+        ) {
+            return back()->with(
+                'error',
+                'AI-Based Media Analysis only supports image and video evidence.'
+            );
+        }
+
+        if (
+            !in_array($extension, $imageExtensions, true) &&
+            !in_array($extension, $videoExtensions, true)
+        ) {
+            return back()->with(
+                'error',
+                'The selected media format is not supported by AI analysis.'
+            );
+        }
+
+        // Ensure evidence category matches its file extension
+        $isImage = in_array($extension, $imageExtensions, true);
+
+        if (
+            ($evidence->evidence_category === 'Image' && !$isImage) ||
+            ($evidence->evidence_category === 'Video' && $isImage)
+        ) {
+            return back()->with(
+                'error',
+                'Evidence category does not match the uploaded file format.'
+            );
+        }
+
+        $disk = Storage::disk('local');
+
+        // Ensure original and working copy exist
+        if (
+            !$disk->exists($evidence->file_path) ||
+            !$evidence->working_copy_path ||
+            !$disk->exists($evidence->working_copy_path) ||
+            !$evidence->original_hash
+        ) {
+            return back()->with(
+                'error',
+                'AI analysis blocked. Evidence files are missing.'
+            );
+        }
+
+        // Require the latest integrity verification to be Verified
+        $latestVerification = $evidence->verifications()
+            ->latest('verified_at')
+            ->latest('id')
+            ->first();
+
+        if (
+            !$latestVerification ||
+            $latestVerification->verification_result !== 'Verified'
+        ) {
+            return back()->with(
+                'error',
+                'AI analysis blocked. Please verify evidence integrity again.'
+            );
+        }
+
+        // Recalculate SHA-256 hashes immediately before AI analysis
+        $originalHash = hash_file(
+            'sha256',
+            $disk->path($evidence->file_path)
+        );
+
+        $workingHash = hash_file(
+            'sha256',
+            $disk->path($evidence->working_copy_path)
+        );
+
+        if (
+            $originalHash === false ||
+            $workingHash === false ||
+            !hash_equals($evidence->original_hash, $originalHash) ||
+            !hash_equals($evidence->original_hash, $workingHash)
+        ) {
+            return back()->with(
+                'error',
+                'AI analysis blocked. Evidence integrity verification failed.'
+            );
+        }
+
+        // Send only the verified working copy to FastAPI
+        $workingCopyPath = $disk->path(
+            $evidence->working_copy_path
+        );
+
+        try {
+
+            $prediction = $isImage
+                ? $aiDetection->analyseImage($workingCopyPath)
+                : $aiDetection->analyseVideo($workingCopyPath);
+
+            // Prepare analysis result
+            if (($prediction['status'] ?? null) === 'completed') {
+
+                $fakeProbability = $prediction['fake_probability'];
+                $realProbability = $prediction['real_probability'];
+
+                $confidence = max(
+                    $fakeProbability,
+                    $realProbability
+                ) * 100;
+
+                $resultText = sprintf(
+                    "Fake Probability: %.2f%%\nReal Probability: %.2f%%\nModel: DeepGuard MS-EffGCViT-B0",
+                    $fakeProbability * 100,
+                    $realProbability * 100
+                );
+            } elseif (($prediction['status'] ?? null) === 'inconclusive') {
+
+                $confidence = null;
+
+                $resultText = 'Inconclusive: ' . (
+                    $prediction['message'] ??
+                    'The AI model could not produce a reliable prediction.'
+                );
+            } else {
+                throw new \RuntimeException(
+                    'Unexpected response from AI detection service.'
+                );
+            }
+
+            // Save the AI analysis result
+            AnalysisResult::create([
+                'analysis_type' => 'AI media',
+                'result' => $resultText,
+                'confidence_score' => isset($confidence)
+                    ? round($confidence, 2)
+                    : null,
+                'analysis_date' => now(),
+                'digital_evidence_id' => $evidence->id,
+                'user_id' => auth()->id(),
+            ]);
+        } catch (\Throwable $exception) {
+
+            report($exception);
+
+            return back()->with(
+                'error',
+                'AI analysis could not be completed. Please check the AI detection service.'
+            );
+        }
+
+        return redirect()
+            ->route(
+                'investigator.analysis.ai-media.results',
+                $evidence->id
+            )
+            ->with(
+                'success',
+                'AI-Based Media Analysis completed successfully.'
+            );
+    }
+
+    // Display AI-Based Media Analysis results
+    public function showAiMediaResults(
+        DigitalEvidence $evidence
+    ): View {
+
+        abort_unless(auth()->user()->isInvestigator(), 403);
+
+        // Ensure the evidence belongs to the logged-in investigator
+        abort_unless(
+            $evidence->case &&
+                $evidence->case->user_id === auth()->id(),
+            403
+        );
+
+        // Retrieve the latest AI analysis result
+        $analysisResult = $evidence->analysisResults()
+            ->where('analysis_type', 'AI media')
+            ->latest('analysis_date')
+            ->firstOrFail();
+
+        return view(
+            'investigator.analysis.ai-media-results',
+            compact('evidence', 'analysisResult')
+        );
+    }
+
+    // Display original media evidence as a protected read-only preview
+    public function showAiMediaPreview(
+        DigitalEvidence $evidence
+    ): Response|StreamedResponse {
+
+        abort_unless(auth()->user()->isInvestigator(), 403);
+
+        // Verify investigator ownership
+        abort_unless(
+            $evidence->case &&
+                $evidence->case->user_id === auth()->id(),
+            403
+        );
+
+        // Only image and video evidence can be previewed here
+        abort_unless(
+            in_array($evidence->evidence_category, ['Image', 'Video']),
+            403
+        );
+
+        $disk = Storage::disk('local');
+
+        abort_unless(
+            $disk->exists($evidence->file_path),
+            404
+        );
+
+        $extension = strtolower($evidence->file_type);
+
+        $mimeTypes = [
+            'jpg' => 'image/jpeg',
+            'jpeg' => 'image/jpeg',
+            'png' => 'image/png',
+            'mp4' => 'video/mp4',
+            'mov' => 'video/quicktime',
+        ];
+
+        abort_unless(isset($mimeTypes[$extension]), 415);
+
+        return response()->file(
+            $disk->path($evidence->file_path),
+            [
+                'Content-Type' => $mimeTypes[$extension],
+                'Content-Disposition' => 'inline; filename="'
+                    . basename($evidence->evidence_name)
+                    . '.' . $extension . '"',
+                'X-Content-Type-Options' => 'nosniff',
+                'Cache-Control' => 'private, no-store',
+            ]
         );
     }
 }

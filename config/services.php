@@ -39,4 +39,9 @@ return [
         'path' => env('EXIFTOOL_PATH', 'exiftool'),
     ],
 
+    'eviscope_ai' => [
+        'url' => env('EVISCOPE_AI_URL', 'http://127.0.0.1:8000'),
+        'api_key' => env('EVISCOPE_AI_API_KEY'),
+    ],
+
 ];

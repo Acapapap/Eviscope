@@ -40,37 +40,67 @@ class LoginRequest extends FormRequest
      *
      * @throws ValidationException
      */
+
     public function authenticate(): void
-{
-    $this->ensureIsNotRateLimited();
+    {
+        $this->ensureIsNotRateLimited();
 
-    $user = User::where('email', $this->input('email'))->first();
+        $user = User::where('email', $this->input('email'))->first();
 
-    // Check inactive account
-    if ($user && $user->account_status === 'inactive') {
-        if (Hash::check($this->input('password'), $user->password)) {
+        // Check inactive account
+        if ($user && $user->account_status === 'inactive') {
+            if (Hash::check($this->input('password'), $user->password)) {
+
+                \App\Services\AuditLogger::record([
+                    'user_id' => $user->id,
+                    'action_type' => 'Login',
+                    'action_desc' => $user->name . ' attempted to log in but the account is deactivated.',
+                    'module' => 'Authentication',
+                    'action_status' => 'Failed',
+                ]);
+
+                throw ValidationException::withMessages([
+                    'email' => 'Your account has been deactivated. Please contact the administrator.',
+                ]);
+            }
+        }
+
+        // Authenticate active account
+        if (
+            !Auth::attempt(
+                $this->only('email', 'password') + ['account_status' => 'active'],
+                $this->boolean('remember')
+            )
+        ) {
+            RateLimiter::hit($this->throttleKey());
+
+            \App\Services\AuditLogger::record([
+                'user_id' => $user?->id,
+                'action_type' => 'Login',
+                'action_desc' => 'Failed login attempt for email: ' . $this->input('email'),
+                'module' => 'Authentication',
+                'action_status' => 'Failed',
+            ]);
+
             throw ValidationException::withMessages([
-                'email' => 'Your account has been deactivated. Please contact the administrator.',
+                'email' => 'Invalid username or password',
             ]);
         }
-    }
 
-    // Authenticate active account
-    if (
-        !Auth::attempt(
-            $this->only('email', 'password') + ['account_status' => 'active'],
-            $this->boolean('remember')
-        )
-    ) {
-        RateLimiter::hit($this->throttleKey());
+        RateLimiter::clear($this->throttleKey());
 
-        throw ValidationException::withMessages([
-            'email' => 'Invalid username or password',
+        // Record successful login
+        $authenticatedUser = Auth::user();
+
+        \App\Services\AuditLogger::record([
+            'user_id' => $authenticatedUser->id,
+            'action_type' => 'Login',
+            'action_desc' => $authenticatedUser->name . ' logged in successfully.',
+            'module' => 'Authentication',
+            'action_status' => 'Success',
         ]);
     }
 
-    RateLimiter::clear($this->throttleKey());
-}
 
     /**
      * Ensure the login request is not rate limited.
@@ -100,6 +130,6 @@ class LoginRequest extends FormRequest
      */
     public function throttleKey(): string
     {
-        return Str::transliterate(Str::lower($this->string('email')).'|'.$this->ip());
+        return Str::transliterate(Str::lower($this->string('email')) . '|' . $this->ip());
     }
 }

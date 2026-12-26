@@ -7,7 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Hash;
-use App\Models\AuditLog;
+use App\Services\AuditLogger;
 
 class UserController extends Controller
 {
@@ -38,7 +38,9 @@ class UserController extends Controller
             $query->where('account_status', $request->status);
         }
 
-        $investigators = $query->latest()->paginate(5)->withQueryString();
+        $investigators = $query->latest()
+            ->paginate(5)
+            ->withQueryString();
 
         return view('users.index', compact('investigators'));
     }
@@ -51,8 +53,7 @@ class UserController extends Controller
         return view('users.create');
     }
 
-    // Save new investigator account
-    // Save new investigator account
+    // Save new user account
     public function store(Request $request): RedirectResponse
     {
         abort_unless(auth()->user()->isAdmin(), 403);
@@ -76,22 +77,25 @@ class UserController extends Controller
         ]);
 
         // Record audit activity
-        AuditLog::create([
+        AuditLogger::record([
             'action_type' => 'Create User',
             'action_desc' => auth()->user()->name . ' created a new ' .
                 $user->role . ' account for ' . $user->name . '.',
             'module' => 'User Management',
-            'ip_address' => $request->ip(),
+            'new_value' => [
+                'name' => $user->name,
+                'username' => $user->username,
+                'email' => $user->email,
+                'role' => $user->role,
+                'account_status' => $user->account_status,
+            ],
             'action_status' => 'Success',
-            'created_at' => now(),
-            'user_id' => auth()->id(),
         ]);
 
         return redirect()
             ->route('users.index')
-            ->with('success', 'Investigator account created successfully.');
+            ->with('success', 'User account created successfully.');
     }
-
 
     // Display Edit User form
     public function edit(User $user): View
@@ -101,7 +105,6 @@ class UserController extends Controller
         return view('users.edit', compact('user'));
     }
 
-    // Update user account
     // Update user account
     public function update(Request $request, User $user): RedirectResponse
     {
@@ -142,16 +145,19 @@ class UserController extends Controller
         $user->update($validated);
 
         // Record audit activity
-        AuditLog::create([
+        AuditLogger::record([
             'action_type' => 'Update User',
-            'action_desc' => auth()->user()->name . ' updated the account of ' . $user->name . '.',
+            'action_desc' => auth()->user()->name .
+                ' updated the account of ' . $user->name . '.',
             'module' => 'User Management',
-            'previous_value' => json_encode($previousValues),
-            'new_value' => json_encode($validated),
-            'ip_address' => $request->ip(),
+            'previous_value' => $previousValues,
+            'new_value' => [
+                'name' => $user->name,
+                'username' => $user->username,
+                'email' => $user->email,
+                'role' => $user->role,
+            ],
             'action_status' => 'Success',
-            'created_at' => now(),
-            'user_id' => auth()->id(),
         ]);
 
         return redirect()
@@ -159,8 +165,6 @@ class UserController extends Controller
             ->with('success', 'User account updated successfully.');
     }
 
-
-    // Activate or deactivate user account
     // Activate or deactivate user account
     public function toggleStatus(Request $request, User $user): RedirectResponse
     {
@@ -192,34 +196,35 @@ class UserController extends Controller
         // Capture previous status
         $previousStatus = $user->account_status;
 
-        // Change account status
+        // Determine new status
         $newStatus = $previousStatus === 'active'
             ? 'inactive'
             : 'active';
 
+        // Update account status
         $user->update([
             'account_status' => $newStatus,
         ]);
 
-        // Record audit activity
-        $action = $newStatus === 'active' ? 'Activate User' : 'Deactivate User';
+        // Determine audit action
+        $action = $newStatus === 'active'
+            ? 'Activate User'
+            : 'Deactivate User';
 
-        AuditLog::create([
+        // Record audit activity
+        AuditLogger::record([
             'action_type' => $action,
             'action_desc' => auth()->user()->name . ' ' .
                 ($newStatus === 'active' ? 'activated' : 'deactivated') .
                 ' the account of ' . $user->name . '.',
             'module' => 'User Management',
-            'previous_value' => json_encode([
+            'previous_value' => [
                 'account_status' => $previousStatus,
-            ]),
-            'new_value' => json_encode([
+            ],
+            'new_value' => [
                 'account_status' => $newStatus,
-            ]),
-            'ip_address' => $request->ip(),
+            ],
             'action_status' => 'Success',
-            'created_at' => now(),
-            'user_id' => auth()->id(),
         ]);
 
         $message = $newStatus === 'active'

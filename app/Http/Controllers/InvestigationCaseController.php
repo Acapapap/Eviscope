@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\InvestigationCase;
+use App\Services\AuditLogger;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Contracts\View\View;
@@ -35,6 +36,7 @@ class InvestigationCaseController extends Controller
 
         return view('investigator.cases.index', compact('cases'));
     }
+
     // Display the create case form
     public function create(): View
     {
@@ -79,6 +81,26 @@ class InvestigationCaseController extends Controller
             'evidence/' . $case->case_code
         );
 
+        // Record case creation activity
+        AuditLogger::record([
+            'action_type' => 'Create Case',
+            'action_desc' => auth()->user()->name .
+                ' created a new investigation case: ' .
+                $case->case_code . ' - ' . $case->case_title . '.',
+            'module' => 'Case Monitoring',
+            'new_value' => [
+                'case_code' => $case->case_code,
+                'case_title' => $case->case_title,
+                'description' => $case->description,
+                'scam_type' => $case->scam_type,
+                'case_date' => $case->case_date,
+                'case_status' => $case->case_status,
+                'reported_by' => $case->reported_by,
+            ],
+            'investigation_case_id' => $case->id,
+            'action_status' => 'Success',
+        ]);
+
         return redirect()
             ->route('investigator.dashboard')
             ->with('success', 'Investigation case created successfully. Case ID: ' . $case->case_code);
@@ -92,9 +114,19 @@ class InvestigationCaseController extends Controller
         // Ensure investigator can only view their own cases
         abort_unless($case->user_id === auth()->id(), 403);
 
+        // Record case viewing activity
+        AuditLogger::record([
+            'action_type' => 'View Case',
+            'action_desc' => auth()->user()->name .
+                ' viewed investigation case: ' .
+                $case->case_code . ' - ' . $case->case_title . '.',
+            'module' => 'Case Monitoring',
+            'investigation_case_id' => $case->id,
+            'action_status' => 'Success',
+        ]);
+
         return view('investigator.cases.show', compact('case'));
     }
-
 
     // Display the edit case form
     public function edit(InvestigationCase $case): View
@@ -106,7 +138,6 @@ class InvestigationCaseController extends Controller
 
         return view('investigator.cases.edit', compact('case'));
     }
-
 
     // Update investigation case information
     public function update(Request $request, InvestigationCase $case): RedirectResponse
@@ -124,13 +155,41 @@ class InvestigationCaseController extends Controller
             'reported_by' => ['nullable', 'string', 'max:255'],
         ]);
 
+        // Capture previous case information
+        $previousValues = [
+            'case_title' => $case->case_title,
+            'description' => $case->description,
+            'scam_type' => $case->scam_type,
+            'case_date' => $case->case_date,
+            'reported_by' => $case->reported_by,
+        ];
+
+        // Update case information
         $case->update($validated);
+
+        // Record case update activity
+        AuditLogger::record([
+            'action_type' => 'Update Case',
+            'action_desc' => auth()->user()->name .
+                ' updated investigation case: ' .
+                $case->case_code . ' - ' . $case->case_title . '.',
+            'module' => 'Case Monitoring',
+            'previous_value' => $previousValues,
+            'new_value' => [
+                'case_title' => $case->case_title,
+                'description' => $case->description,
+                'scam_type' => $case->scam_type,
+                'case_date' => $case->case_date,
+                'reported_by' => $case->reported_by,
+            ],
+            'investigation_case_id' => $case->id,
+            'action_status' => 'Success',
+        ]);
 
         return redirect()
             ->route('investigator.cases.show', $case->id)
             ->with('success', 'Investigation case updated successfully.');
     }
-
 
     // Update investigation case status
     public function updateStatus(Request $request, InvestigationCase $case): RedirectResponse
@@ -144,8 +203,31 @@ class InvestigationCaseController extends Controller
             'case_status' => ['required', 'in:Open,In Review,Closed'],
         ]);
 
+        // Capture previous status
+        $previousStatus = $case->case_status;
+
+        // Update case status
         $case->update([
             'case_status' => $validated['case_status'],
+        ]);
+
+        // Record case status update activity
+        AuditLogger::record([
+            'action_type' => 'Update Case Status',
+            'action_desc' => auth()->user()->name .
+                ' changed the status of case ' .
+                $case->case_code . ' from ' .
+                $previousStatus . ' to ' .
+                $case->case_status . '.',
+            'module' => 'Case Monitoring',
+            'previous_value' => [
+                'case_status' => $previousStatus,
+            ],
+            'new_value' => [
+                'case_status' => $case->case_status,
+            ],
+            'investigation_case_id' => $case->id,
+            'action_status' => 'Success',
         ]);
 
         return redirect()

@@ -69,10 +69,10 @@
                 </a>
 
                 <!-- Reports -->
-                <a href="{{ route('investigator.dashboard') }}"
+                <a href="{{ route('investigator.reports.index') }}"
                     class="flex items-center px-3 py-2.5 rounded-lg text-sm font-medium
-        {{ request()->routeIs('investigator.reports.*') ? 'bg-slate-800 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-white' }}">
-                    Reports Write-Up
+                {{ request()->routeIs('investigator.reports.*') ? 'bg-slate-800 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-white' }}">
+                    Report Writing
                 </a>
 
             </nav>

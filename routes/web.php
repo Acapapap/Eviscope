@@ -12,6 +12,7 @@ use App\Http\Controllers\InvestigationCaseController;
 use App\Http\Controllers\EvidenceController;
 use App\Http\Controllers\IntegrityVerificationController;
 use App\Http\Controllers\AnalysisController;
+use App\Http\Controllers\InvestigationReportController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -204,5 +205,60 @@ Route::get(
     [AnalysisController::class, 'showRuleBasedResults']
 )->middleware(['auth', 'verified'])
     ->name('investigator.analysis.rule-based.results');
+
+// AI-Based Media Analysis
+Route::post(
+    '/investigator/analysis/evidence/{evidence}/ai-media',
+    [AnalysisController::class, 'runAiMedia']
+)->middleware(['auth', 'verified'])
+    ->name('investigator.analysis.ai-media');
+
+Route::get(
+    '/investigator/analysis/evidence/{evidence}/ai-media/results',
+    [AnalysisController::class, 'showAiMediaResults']
+)->middleware(['auth', 'verified'])
+    ->name('investigator.analysis.ai-media.results');
+
+Route::get(
+    '/investigator/analysis/evidence/{evidence}/ai-media/preview',
+    [AnalysisController::class, 'showAiMediaPreview']
+)->middleware(['auth', 'verified'])
+    ->name('investigator.analysis.ai-media.preview');
+
+// Investigator Report Writing
+Route::get('/investigator/reports', [InvestigationReportController::class, 'index'])
+    ->middleware(['auth', 'verified'])
+    ->name('investigator.reports.index');
+
+Route::get('/investigator/reports/create/{case}', [InvestigationReportController::class, 'create'])
+    ->middleware(['auth', 'verified'])
+    ->name('investigator.reports.create');
+
+Route::post('/investigator/reports/{case}', [InvestigationReportController::class, 'store'])
+    ->middleware(['auth', 'verified'])
+    ->name('investigator.reports.store');
+
+Route::get('/investigator/reports/{report}/edit', [InvestigationReportController::class, 'edit'])
+    ->middleware(['auth', 'verified'])
+    ->name('investigator.reports.edit');
+
+Route::put('/investigator/reports/{report}', [InvestigationReportController::class, 'update'])
+    ->middleware(['auth', 'verified'])
+    ->name('investigator.reports.update');
+
+Route::post('/investigator/reports/{report}/generate',
+    [InvestigationReportController::class, 'generate'])
+    ->middleware(['auth', 'verified'])
+    ->name('investigator.reports.generate');
+
+Route::get('/investigator/reports/{report}/preview',
+    [InvestigationReportController::class, 'preview'])
+    ->middleware(['auth', 'verified'])
+    ->name('investigator.reports.preview');
+
+Route::get('/investigator/reports/{report}/download',
+    [InvestigationReportController::class, 'download'])
+    ->middleware(['auth', 'verified'])
+    ->name('investigator.reports.download');
 
 require __DIR__.'/auth.php';
